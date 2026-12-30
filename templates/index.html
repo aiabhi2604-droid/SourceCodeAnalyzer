@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#101827">
+    <title>SourceCodeAnalyzer</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+  </head>
+  <body>
+    <main class="shell">
+      <header class="topbar">
+        <a class="brand" href="{{ url_for('index') }}">
+          <span class="brand-mark" aria-hidden="true">&lt;/&gt;</span>
+          <span>SourceCodeAnalyzer</span>
+        </a>
+        <span class="topbar-note">Private workspace · Public GitHub repositories</span>
+      </header>
+
+      <section class="intro">
+        <p class="eyebrow">Repository assistant</p>
+        <h1>Get to know any codebase.</h1>
+        <p class="intro-copy">
+          Connect a public GitHub repository, index its Python source, and ask questions
+          in plain language.
+        </p>
+      </section>
+
+      {% with notices = get_flashed_messages(with_categories=true) %}
+        {% if notices %}
+          <div class="notices" aria-live="polite">
+            {% for category, notice in notices %}
+              <div class="notice notice-{{ category }}">{{ notice }}</div>
+            {% endfor %}
+          </div>
+        {% endif %}
+      {% endwith %}
+
+      <section class="repo-card">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">1 · Connect a repository</p>
+            <h2>Start with a GitHub URL</h2>
+          </div>
+          {% if chat_ready %}
+            <span class="status-pill"><span></span> Indexed</span>
+          {% endif %}
+        </div>
+        <form class="repo-form" method="post" action="{{ url_for('index_repository') }}">
+          <label for="repository_url">Repository URL</label>
+          <div class="input-row">
+            <input
+              id="repository_url"
+              name="repository_url"
+              type="url"
+              placeholder="https://github.com/owner/repository"
+              value="{{ repository_url }}"
+              required
+              autocomplete="url"
+            >
+            <button type="submit">Index repository <span aria-hidden="true">→</span></button>
+          </div>
+          <p class="form-hint">Public GitHub repositories only. Python (.py) files are indexed.</p>
+        </form>
+        {% if chat_ready %}
+          <div class="repo-summary">
+            <span class="repo-link">{{ repository_url }}</span>
+            <span>{{ document_count }} source documents · {{ chunk_count }} chunks</span>
+          </div>
+        {% endif %}
+      </section>
+
+      {% if chat_ready %}
+        <section class="chat-card">
+          <div class="section-heading chat-heading">
+            <div>
+              <p class="eyebrow">2 · Ask the codebase</p>
+              <h2>Repository chat</h2>
+            </div>
+            <form method="post" action="{{ url_for('reset') }}">
+              <button class="text-button" type="submit">Clear conversation</button>
+            </form>
+          </div>
+
+          <div class="messages" id="messages" aria-live="polite">
+            {% if messages %}
+              {% for message in messages %}
+                <article class="message message-{{ message.role }}">
+                  <div class="message-avatar" aria-hidden="true">
+                    {% if message.role == "user" %}Y{% else %}&lt;/&gt;{% endif %}
+                  </div>
+                  <div class="message-body">
+                    <p class="message-author">
+                      {% if message.role == "user" %}You{% else %}SourceCodeAnalyzer{% endif %}
+                    </p>
+                    <div class="message-content">{{ message.content }}</div>
+                  </div>
+                </article>
+              {% endfor %}
+            {% else %}
+              <div class="empty-state">
+                <span class="empty-icon" aria-hidden="true">⌘</span>
+                <h3>Your repository is ready</h3>
+                <p>Ask about architecture, functions, dependencies, or how a feature works.</p>
+                <div class="suggestions">
+                  <span>How is this project structured?</span>
+                  <span>Where is the main entry point?</span>
+                </div>
+              </div>
+            {% endif %}
+          </div>
+
+          <form class="chat-form" method="post" action="{{ url_for('chat') }}">
+            <label class="visually-hidden" for="question">Question about the repository</label>
+            <textarea
+              id="question"
+              name="question"
+              rows="2"
+              maxlength="2000"
+              placeholder="Ask a question about this codebase..."
+              required
+            ></textarea>
+            <div class="chat-form-footer">
+              <span>Answers are generated from indexed Python source.</span>
+              <button type="submit">Send question <span aria-hidden="true">↑</span></button>
+            </div>
+          </form>
+        </section>
+      {% endif %}
+
+      <footer class="footer">
+        <span>Source code is cloned temporarily and indexed for this running session.</span>
+        <span>AI answers can be imperfect; verify important details in the source.</span>
+      </footer>
+    </main>
+    <script>
+      const messages = document.getElementById("messages");
+      if (messages) messages.scrollTop = messages.scrollHeight;
+    </script>
+  </body>
+</html>

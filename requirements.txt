@@ -1,0 +1,13 @@
+chromadb
+fastapi>=0.115.9
+flask
+GitPython
+python-dotenv
+langchain
+langchain-classic
+langchain-community
+langchain-openai
+langchain-text-splitters
+openai
+tiktoken
+-e .
